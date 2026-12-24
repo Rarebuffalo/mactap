@@ -18,6 +18,12 @@ use crate::platform;
 // screenshot in several passes, and reading a half written png just fails.
 const SETTLE: Duration = Duration::from_millis(400);
 
+// FSEvents can send an unpaired name-change event for a path which left the
+// watched tree. Defer removal until it has settled, just like a Rename From.
+fn missing_event_path(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+}
+
 struct Watch {
     indexer: Indexer,
     /// The folders being read right now.
@@ -377,10 +383,12 @@ pub fn run(fixed: Option<Vec<PathBuf>>, threads: Option<usize>) -> Result<()> {
         // events mean anything could have changed: both are found by looking.
         let look: Vec<PathBuf> = if std::mem::take(&mut w.rescan) {
             w.arrived.clear();
+            // Reconcile removals too, not just arrivals, when events were lost.
             looked = Instant::now();
             // A folder can come and go (a drive, a symlink retargeted), and
             // so can permission to read it.
             w.roots = real_roots(&w.folders);
+            w.forget_the_gone(follow_config);
             let was = denied.len();
             denied = unreadable(&w.folders);
             if denied.len() != was && caught_up && !paused {
@@ -652,7 +660,11 @@ impl Watch {
     fn renamed(&mut self, from: &Path, to: &Path, now: Instant) {
         self.leaving.remove(from);
         if to.is_dir() {
-            self.move_folder(from, to);
+            if self.reads(to) {
+                self.move_folder(from, to);
+            } else {
+                self.forget_all(from);
+            }
         } else if indexer::is_image(from) && indexer::is_image(to) && self.reads(to) {
             match self.indexer.rename(from, to) {
                 Ok(true) => eprintln!("moved {} -> {}", from.display(), to.display()),
@@ -731,7 +743,10 @@ impl Watch {
             // Moved in from outside: a folder brings files nobody mentions.
             EventKind::Modify(ModifyKind::Name(_)) => {
                 for path in &event.paths {
-                    if path.is_dir() {
+                    if missing_event_path(path) && self.reads(path) {
+                        self.pending.remove(path);
+                        self.leaving.insert(path.clone(), now);
+                    } else if path.is_dir() && self.reads(path) {
                         self.arrived.push(path.clone());
                     } else if indexer::is_image(path) && self.reads(path) {
                         self.pending.insert(path.clone(), now);
@@ -750,6 +765,10 @@ impl Watch {
             // Some platforms only say "created" for a folder too.
             EventKind::Create(_) | EventKind::Modify(_) => {
                 for path in &event.paths {
+                    if missing_event_path(path) && self.reads(path) {
+                        self.pending.remove(path);
+                        self.leaving.insert(path.clone(), now);
+                    }
                     if path.is_dir() && matches!(event.kind, EventKind::Create(_)) {
                         self.arrived.push(path.clone());
                     }
@@ -801,6 +820,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir.canonicalize().unwrap()
+    }
+
+    #[test]
+    fn unpaired_rename_distinguishes_present_and_missing_paths() {
+        let dir = scratch("unpaired-rename");
+        let old = dir.join("old.png");
+        let new = dir.join("new.png");
+        std::fs::write(&old, b"synthetic fixture").unwrap();
+        assert!(!missing_event_path(&old));
+        std::fs::rename(&old, &new).unwrap();
+        assert!(missing_event_path(&old));
+        assert!(!missing_event_path(&new));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     // A symlinked folder is how this shows on Linux; on macOS the same
