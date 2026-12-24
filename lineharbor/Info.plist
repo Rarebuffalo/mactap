@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Modified for LineHarbor 2026-12-22, GPL-3.0-or-later -->
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>LineHarbor</string>
+<key>CFBundleDisplayName</key><string>LineHarbor</string>
+<key>CFBundleIdentifier</key><string>local.lineharbor.preview</string>
+<key>CFBundleIconFile</key><string>LineHarbor.icns</string>
+<key>CFBundleExecutable</key><string>gyotaku-app</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSDesktopFolderUsageDescription</key><string>Read images in your selected Desktop screenshot folder.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Read images in your selected Documents screenshot folder.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Read images in your selected Downloads screenshot folder.</string>
+</dict></plist>

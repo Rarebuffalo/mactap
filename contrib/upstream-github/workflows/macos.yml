@@ -1,0 +1,252 @@
+name: macos
+
+# Builds, tests and packages the macOS version: a folder with both programs
+# and ONNX Runtime beside them, so it runs without Rust or any download
+# other than the OCR models on first use.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.cargo/**'
+      - 'tests/**'
+      - '.github/workflows/macos.yml'
+  pull_request:
+    paths:
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.cargo/**'
+      - 'tests/**'
+      - '.github/workflows/macos.yml'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  ORT_VERSION: 1.28.0
+  ORT_SHA256: 244e53902258550e4b3afc3231c3cf8ba860173fc47a1fb572082ed822e6973f
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macos arm64
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: build
+        run: cargo build --release --locked
+      - name: test
+        run: cargo test --release --locked --workspace
+      # Microsoft's own build from its NuGet package, mirrored in this
+      # project's models release, checked against the same hash the app pins.
+      - name: onnx runtime
+        run: |
+          curl -sSfLo ort.zip "https://github.com/xevrion/gyotaku/releases/download/models-v1/onnxruntime-$ORT_VERSION-osx-arm64.zip"
+          unzip -q -j ort.zip runtimes/osx-arm64/native/libonnxruntime.dylib -d target/release
+          mv target/release/libonnxruntime.dylib target/release/libonnxruntime.$ORT_VERSION.dylib
+          echo "$ORT_SHA256  target/release/libonnxruntime.$ORT_VERSION.dylib" | shasum -a 256 -c -
+      - name: read a screenshot
+        run: |
+          ./target/release/gyotaku ocr tests/fixtures/settings.png --threads 2 | tee ocr.txt
+          grep -q "cores per screenshot" ocr.txt
+      # A running reader must pick up what lands in its folders, the way a
+      # person adds screenshots: copied in, moved in, written slowly, and taken
+      # with screencapture. The folders cover the ways a configured path can
+      # differ from the real one FSEvents reports: under /var (really
+      # /private/var), through a symlink, and a plain one under the home
+      # folder. All of them must be in the index within two minutes (reading
+      # one takes from one to thirty seconds on a busy runner; a file whose
+      # event was dropped never arrives at all).
+      - name: reader follows new files
+        run: |
+          bin="$PWD/target/release/gyotaku"
+          data="$HOME/Library/Application Support/gyotaku"
+          fixture="$PWD/tests/fixtures/settings.png"
+          var_dir="$(mktemp -d)/var-shots"
+          mkdir -p "$var_dir" "$HOME/gyo-real" "$HOME/Pictures/gyo-plain"
+          ln -s "$HOME/gyo-real" "$HOME/gyo-link"
+          link_dir="$HOME/gyo-link"
+          plain_dir="$HOME/Pictures/gyo-plain"
+          mkdir -p "$data"
+          printf "folders = ['%s', '%s', '%s']\nthreads = 2\n" "$var_dir" "$link_dir" "$plain_dir" > "$data/config.toml"
+
+          "$bin" watch > /tmp/watch.log 2>&1 &
+          watch_pid=$!
+          for _ in $(seq 1 120); do
+            grep -q "up to date" "$data/reader.status" 2>/dev/null && break
+            sleep 1
+          done
+          echo "reader status: $(cat "$data/reader.status" 2>/dev/null)"
+
+          cp "$fixture" "$var_dir/cp-var.png"
+          cp "$fixture" "$link_dir/cp-link.png"
+          cp "$fixture" "$plain_dir/cp-plain.png"
+          cp "$fixture" /tmp/mv-src-1.png && mv /tmp/mv-src-1.png "$plain_dir/mv-plain.png"
+          cp "$fixture" /tmp/mv-src-2.png && mv /tmp/mv-src-2.png "$var_dir/mv-var.png"
+          # Written in chunks over a few seconds, like a slow tool.
+          size=$(stat -f %z "$fixture")
+          chunk=$(( size / 4 + 1 ))
+          for i in 0 1 2 3; do
+            dd if="$fixture" bs="$chunk" skip=$i count=1 2>/dev/null >> "$plain_dir/slow-plain.png"
+            sleep 1
+          done
+          screencapture -x "$plain_dir/shot-plain.png" || echo "screencapture failed"
+
+          names="cp-var cp-link cp-plain mv-plain mv-var slow-plain shot-plain"
+          for _ in $(seq 1 120); do
+            missing=0
+            for name in $names; do
+              sqlite3 "$data/index.db" "select path from shots" | grep -q "/$name.png$" || missing=1
+            done
+            [ "$missing" = 0 ] && break
+            sleep 1
+          done
+          failed=0
+          for name in $names; do
+            if sqlite3 "$data/index.db" "select path from shots" | grep -q "/$name.png$"; then
+              echo "$name: yes"
+            else
+              echo "$name: no"; failed=1
+            fi
+          done
+
+          kill "$watch_pid" || true
+          if [ "$failed" = 1 ]; then
+            echo "--- indexed paths"; sqlite3 "$data/index.db" "select path from shots"
+            echo "--- reader log"; cat /tmp/watch.log
+            exit 1
+          fi
+          rm -f "$data/index.db" "$data/index.db-wal" "$data/index.db-shm" "$data/config.toml"
+      - name: package
+        run: |
+          mkdir -p dist/gyotaku
+          cp target/release/gyotaku target/release/gyotaku-app target/release/libonnxruntime.$ORT_VERSION.dylib dist/gyotaku/
+          cp LICENSE dist/gyotaku/LICENSE.txt
+          cp crates/app/fonts/OFL.txt dist/gyotaku/FONTS-OFL.txt
+          cp contrib/macos-readme.txt dist/gyotaku/README.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gyotaku-macos-arm64
+          path: dist/gyotaku
+          if-no-files-found: error
+      # Opens the real window on the runner's desktop and photographs it:
+      # the grid, a search, settings, and the summon key bringing it back.
+      # Typing goes through Accessibility, which the runner may not grant,
+      # so the search and settings shots are best effort. The knock path,
+      # what the summon key does, needs no keyboard permissions.
+      - name: open the window
+        run: |
+          shots="$PWD/tests/fixtures"
+          cfg="$HOME/Library/Application Support/gyotaku"
+          mkdir -p "$cfg"
+          copies="$RUNNER_TEMP/copied"
+          printf "folders = ['%s']\ntheme = 'dark'\nthreads = 2\nclipboard = true\nclipboard_folder = '%s'\npictures = true\n" "$shots" "$copies" > "$cfg/config.toml"
+          ./dist/gyotaku/gyotaku index "$shots"
+
+          # Picture search from end to end: bars.png shows a bar chart and
+          # says neither word, so only what it shows can find it.
+          ./dist/gyotaku/gyotaku search bar chart | tee pictures.txt
+          grep -q "bars.png (looks like it)" pictures.txt
+
+          ./dist/gyotaku/gyotaku-app >/tmp/gyotaku.log 2>&1 &
+          sleep 8
+          pgrep -x gyotaku-app >/dev/null || { cat /tmp/gyotaku.log; exit 1; }
+
+          mkdir shots
+          sleep 1.5
+          screencapture -x shots/1-open.png
+
+          # Typing needs Accessibility the runner may not grant.
+          osascript -e 'tell application "System Events" to keystroke "cores"' || true
+          sleep 1
+          screencapture -x shots/2-search.png || true
+          # The same in the window: five backspaces, then a search that only
+          # the picture can answer, which should show the chart with its
+          # "looks like it" chip.
+          for _ in 1 2 3 4 5; do
+            osascript -e 'tell application "System Events" to key code 51' || true
+          done
+          osascript -e 'tell application "System Events" to keystroke "bar chart"' || true
+          sleep 2
+          screencapture -x shots/2b-pictures.png || true
+          # Cmd+L on that tile searches for shots that look like it, which
+          # puts `like:` and its id in the box and shows the other fixture.
+          osascript -e 'tell application "System Events" to keystroke "l" using {command down}' || true
+          sleep 2
+          screencapture -x shots/2c-like.png || true
+          osascript -e 'tell application "System Events" to key code 43 using {command down}' || true
+          sleep 1
+          screencapture -x shots/3-settings.png || true
+          # Down to the reading rows, where the picture search switch is.
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            osascript -e 'tell application "System Events" to key code 125' || true
+          done
+          sleep 1
+          screencapture -x shots/3b-settings-reading.png || true
+
+          # The summon key does this knock, which needs no keyboard permissions.
+          sock="${TMPDIR:-/tmp/}gyotaku-$(id -u).sock"
+          printf 'toggle\n' | nc -U "$sock"
+          sleep 1
+          screencapture -x shots/4-hidden.png
+          printf 'toggle\n' | nc -U "$sock"
+          sleep 2
+          screencapture -x shots/5-summoned.png
+
+          # Like Raycast, it runs as an accessory app: no Dock icon, and a
+          # menu bar icon in its place.
+          first=$(pgrep -x gyotaku-app)
+          lsappinfo info -only ApplicationType "$first" | tee apptype.txt || true
+          grep -qi uielement apptype.txt || echo "::warning::not listed as an accessory (UIElement) app: $(cat apptype.txt)"
+          osascript -e 'tell application "System Events" to get every menu bar item of every menu bar of process "gyotaku-app"' || echo "::warning::couldn't read the menu bar icon"
+
+          # Cmd+Q puts the window away instead of quitting. System Events
+          # types into the frontmost app, so gyotaku is brought forward first.
+          osascript -e 'tell application "System Events" to set frontmost of process "gyotaku-app" to true' || true
+          sleep 0.5
+          osascript -e 'tell application "System Events" to keystroke "q" using {command down}' || true
+          sleep 1.5
+          screencapture -x shots/6-cmd-q.png
+          pgrep -x gyotaku-app >/dev/null || { echo "::error::cmd+q quit the app"; cat /tmp/gyotaku.log; exit 1; }
+
+          # Opening it again hands over to the running copy, which shows the
+          # window.
+          ./dist/gyotaku/gyotaku-app >/dev/null 2>&1
+          sleep 2
+          screencapture -x shots/7-reopened.png
+          [ "$(pgrep -x gyotaku-app)" = "$first" ] || { echo "::error::a second launch didn't hand over to the running copy"; exit 1; }
+
+          # An image that's copied and never saved, the way Ctrl+Cmd+Shift+4
+          # leaves one: the reader should notice within a poll or two and
+          # keep it. A resized fixture, so it isn't a picture gyotaku already
+          # has, put on the real pasteboard through AppKit.
+          sips -z 280 450 tests/fixtures/bars.png --out "$RUNNER_TEMP/copy.png" >/dev/null
+          osascript -l JavaScript -e "ObjC.import('AppKit'); var pb = \$.NSPasteboard.generalPasteboard; pb.clearContents; pb.setDataForType(\$.NSData.dataWithContentsOfFile('$RUNNER_TEMP/copy.png'), 'public.png')"
+          for _ in $(seq 1 20); do
+            ls "$copies"/*.png >/dev/null 2>&1 && break
+            sleep 1
+          done
+          ls -l "$copies" || true
+          ls "$copies"/*.png >/dev/null 2>&1 || { echo "::error::a copied image wasn't saved"; pgrep -lx gyotaku || true; cat /tmp/gyotaku.log; exit 1; }
+
+          kill $(pgrep -x gyotaku-app) || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: macos-screens
+          path: shots
+          if-no-files-found: warn

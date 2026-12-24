@@ -1,0 +1,300 @@
+Linux full workspace tests, 2026-12-22. Rust 1.95.0. Local dev dependency optimization 0.
+   Compiling gyotaku-core v0.2.0 (PROJECT/crates/core)
+   Compiling gyotaku-ocr v0.2.0 (PROJECT/crates/ocr)
+   Compiling gyotaku v0.2.0 (PROJECT/crates/cli)
+   Compiling gyotaku-app v0.2.0 (PROJECT/crates/app)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 8.15s
+   Compiling gyotaku-ocr v0.2.0 (PROJECT/crates/ocr)
+   Compiling gyotaku v0.2.0 (PROJECT/crates/cli)
+   Compiling gyotaku-app v0.2.0 (PROJECT/crates/app)
+   Compiling gyotaku-core v0.2.0 (PROJECT/crates/core)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.32s
+     Running unittests src/main.rs (target/debug/deps/gyotaku-269a3e356f36518c)
+
+running 10 tests
+test platform::linux::tests::only_compositor_sockets_count ... ok
+test watch::tests::nested_folders_map_by_the_deepest_one ... ok
+test watch::tests::events_under_a_symlinked_folder_come_back_under_the_folder ... ok
+test watch::tests::folders_that_are_already_real_need_no_mapping ... ok
+test watch::tests::a_folder_without_permission_is_reported ... ok
+test clipboard::tests::nothing_is_saved_once_turned_off ... ok
+test clipboard::tests::the_same_pixels_match_whatever_the_format ... ok
+test clipboard::tests::icons_are_passed_over ... ok
+test clipboard::tests::a_copy_is_saved_once ... ok
+test clipboard::tests::a_screenshot_a_tool_saved_and_copied_is_not_saved_again ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/deps/gyotaku_app-904a4748658c3a3a)
+
+running 43 tests
+test app::settings::short_path_tests::long_paths_lose_the_middle ... ok
+test app::settings::short_path_tests::short_paths_stay_whole ... ok
+test app::settings::short_path_tests::one_long_folder_name_is_left_for_the_ellipsis ... ok
+test app::settings::short_path_tests::summon_row_presence_matches_platform ... ok
+test app::tests::boxes_outside_the_crop_are_dropped ... ok
+test app::tests::fit_keeps_the_aspect_and_centres ... ok
+test app::tests::reading_progress_comes_from_the_status_line ... ok
+test app::tests::smaller_shots_use_the_available_width ... ok
+test app::tests::thousands_separators ... ok
+test grid::tests::a_short_last_row_is_not_stretched ... ok
+test grid::tests::a_window_narrower_than_one_tile_still_lays_out ... ok
+test grid::tests::every_item_lands_once_and_in_order ... ok
+test grid::tests::full_rows_fill_the_width_exactly ... ok
+test grid::tests::heights_stay_near_the_target ... ok
+test grid::tests::one_item_and_no_items ... ok
+test grid::tests::up_and_down_pick_the_nearest_centre ... ok
+test keys::tests::keys_read_like_the_hints ... ok
+test keys::tests::defaults_are_all_usable_and_distinct ... ok
+test keys::tests::overrides_apply_and_bad_ones_fall_back ... ok
+test keys::tests::no_key_is_ever_bound_twice ... ok
+test keys::tests::plain_keys_and_editing_keys_are_refused ... ok
+test keys::tests::reader_actions_keep_copy_out_and_exclude_file_mutations ... ok
+test platform::linux::tests::ini_values_are_found_in_any_section ... ok
+test keys::tests::summon_refuses_basic_system_shortcuts ... ok
+test platform::linux::tests::home_is_expanded ... ok
+test platform::linux::tests::the_unit_runs_the_watcher_at_idle ... ok
+test platform::linux::tests::niri_path_loses_its_file_pattern ... ok
+test spring::tests::a_huge_frame_gap_does_not_explode ... ok
+test setup::tests::screenshot_names ... ok
+test setup::tests::nested_folders_are_covered_by_their_parent ... ok
+test spring::tests::critically_damped_never_overshoots ... ok
+test platform::linux::tests::the_autostart_entry_runs_the_watcher_hidden ... ok
+test spring::tests::gets_there_and_stops ... ok
+test setup::tests::counting_stops_at_the_cap_and_skips_hidden ... ok
+test spring::tests::most_of_the_way_there_within_the_response_time ... ok
+test spring::tests::slow_frames_take_the_same_time_not_longer ... ok
+test spring::tests::turning_around_mid_flight_is_continuous ... ok
+test zoom::tests::invalid_events_do_not_corrupt_the_geometry ... ok
+test tests::automatic_sizing_uses_the_selected_logical_display ... ok
+test zoom::tests::the_point_under_the_gesture_does_not_move ... ok
+test spring::tests::retuning_keeps_position_and_speed ... ok
+test tests::fixed_sizing_retains_the_palette_and_still_fits_small_displays ... ok
+test zoom::tests::zoom_and_pan_cannot_lose_the_image ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/gyotaku_core-da855b6593097dec)
+
+running 95 tests
+test burst::tests::a_line_matches_once ... ok
+test burst::tests::look_sets_a_bit_where_the_left_is_brighter ... ok
+test burst::tests::crumbs_are_not_compared ... ok
+test burst::tests::a_chat_scrolled_a_little_is_one_burst ... ok
+test burst::tests::stacks_keep_the_order_and_lead_with_the_first ... ok
+test clipboard::tests::names_follow_the_time_and_never_collide ... ok
+test burst::tests::two_pages_of_one_app_are_not ... ok
+test burst::tests::the_same_page_twice_is_one_burst ... ok
+test config::tests::default_threads_fit_the_machine ... ok
+test burst::tests::pictures_without_text_need_nearly_the_same_look ... ok
+test config::tests::existing_config_keeps_fixed_palette_unless_display_sizing_is_enabled ... ok
+test config::tests::home_and_root_are_too_broad ... ok
+test config::tests::legacy_clipboard_preferences_cannot_expand_reader_scope ... ok
+test config::tests::a_half_written_file_by_hand_still_loads ... ok
+test config::tests::no_access_without_a_folder_choice ... ok
+test config::tests::home_is_shown_as_tilde ... ok
+test config::tests::no_scripts_leave_no_trace ... ok
+test config::tests::the_clipboard_folder_is_read_only_while_saving_is_on ... ok
+test config::tests::the_clipboard_folder_defaults_to_one_in_pictures ... ok
+test config::tests::missing_file_means_not_set_up_yet ... ok
+test config::tests::round_trips ... ok
+test config::tests::unchanged_shortcuts_leave_no_trace ... ok
+test config::tests::what_was_saved_stays_searchable_after_turning_it_off ... ok
+test config::tests::unknown_scripts_are_skipped_but_kept ... ok
+test index::tests::a_shot_with_no_text_is_still_indexed ... ok
+test index::tests::a_shot_between_two_bursts_joins_them ... ok
+test index::tests::a_version_1_index_is_brought_forward_not_rebuilt ... ok
+test index::tests::empty_query_is_newest_first ... ok
+test index::tests::clearing_removes_search_text_and_boxes ... ok
+test index::tests::every_term_must_match ... ok
+test index::tests::dates_narrow_by_when_it_was_taken ... ok
+test index::tests::fold_keeps_spaces_lines_and_prefixes ... ok
+test index::tests::filters_narrow_near_matches_too ... ok
+test index::tests::exact_matches_that_fill_the_limit_leave_no_room_for_near ... ok
+test index::tests::an_exact_code_stays_ahead_of_its_misreading ... ok
+test index::tests::finds_the_middle_of_a_word ... ok
+test index::tests::hidden_shots_are_never_settled ... ok
+test index::tests::find_is_search_without_the_lines ... ok
+test index::tests::in_matches_folders_not_file_names ... ok
+test index::tests::limit_zero_returns_nothing ... ok
+test index::tests::has_finds_links_and_emails_in_the_text ... ok
+test index::tests::is_case_insensitive ... ok
+test index::tests::packed_vectors_keep_their_direction ... ok
+test index::tests::is_narrows_by_shape_and_by_having_text ... ok
+test index::tests::finds_bengali ... ok
+test index::tests::look_alikes_are_near_matches ... ok
+test index::tests::finds_devanagari ... ok
+test index::tests::only_filters_lists_newest_first ... ok
+test index::tests::finds_cyrillic ... ok
+test index::tests::prune_drops_files_that_no_longer_exist ... ok
+test index::tests::quick_line_preserves_case_and_rejects_ambiguous_copies ... ok
+test index::tests::pictures_are_found_after_text_and_go_with_their_shot ... ok
+test index::tests::near_matches_keep_up_while_typing ... ok
+test index::tests::one_misread_letter_is_near_but_two_are_another_word ... ok
+test index::tests::removed_shots_stop_matching ... ok
+test index::tests::reinserting_a_path_replaces_it ... ok
+test index::tests::rename_keeps_the_text ... ok
+test index::tests::removing_a_shot_removes_its_folded_text ... ok
+test index::tests::rename_onto_an_existing_shot_replaces_it ... ok
+test links::tests::emails_are_told_from_links ... ok
+test links::tests::file_names_and_versions_are_not_links ... ok
+test links::tests::links_are_found_with_and_without_a_scheme ... ok
+test query::tests::an_unclosed_quote_runs_to_the_end ... ok
+test query::tests::calendar_dates ... ok
+test query::tests::days_relative_to_now ... ok
+test query::tests::folders_by_name_with_or_without_quotes ... ok
+test query::tests::half_typed_filters_are_ignored_not_searched ... ok
+test query::tests::has_names_what_the_text_holds ... ok
+test query::tests::is_names_a_kind ... ok
+test query::tests::like_takes_a_shot_id ... ok
+test query::tests::month_names_mean_the_last_one ... ok
+test query::tests::pictures_are_searched_for_real_words_only ... ok
+test query::tests::spans_cover_only_complete_filters ... ok
+test query::tests::words_stay_words ... ok
+test secret::tests::card_numbers_need_a_network_and_the_checksum ... ok
+test secret::tests::codes_need_the_words_that_come_with_them ... ok
+test secret::tests::keys_are_known_by_how_they_start ... ok
+test secret::tests::passwords_written_out_count_and_fields_dont ... ok
+test tests::normal_shots_are_not_cropped ... ok
+test tests::tall_shots_keep_their_top ... ok
+test tests::wide_shots_keep_their_middle ... ok
+test tests::zero_height_does_not_divide_by_zero ... ok
+test trash::freedesktop::tests::drive_trash_paths_are_relative_to_the_drive ... ok
+test trash::freedesktop::tests::escaping ... ok
+test trash::freedesktop::tests::never_restores_over_a_new_file ... ok
+test trash::freedesktop::tests::same_name_twice_gets_a_number ... ok
+test trash::freedesktop::tests::trashes_and_restores ... ok
+test index::tests::the_same_page_twice_is_one_burst ... ok
+test index::tests::rn_reads_as_m_and_the_other_way_round ... ok
+test index::tests::short_queries_have_no_near_matches ... ok
+test index::tests::query_syntax_is_not_interpreted ... ok
+test index::tests::terms_can_be_on_different_lines ... ok
+test index::tests::zero_sized_shots_are_indexed_but_hidden ... ok
+test index::tests::words_apart_stay_apart ... ok
+test index::tests::short_terms_fall_back_to_like ... ok
+
+test result: ok. 95 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src/lib.rs (target/debug/deps/gyotaku_ocr-05b8bcb9bd493a72)
+
+running 40 tests
+test det::tests::input_is_a_multiple_of_32 ... ok
+test det::tests::one_blob_becomes_one_grown_box ... ok
+test det::tests::small_images_stay_put_big_ones_are_capped ... ok
+test det::tests::boxes_scale_back_to_the_source_image ... ok
+test det::tests::same_line_reads_left_to_right ... ok
+test det::tests::specks_and_faint_blobs_are_dropped ... ok
+test lookalikes::tests::cyrillic_words_lose_their_latin_twins ... ok
+test lookalikes::tests::latin_words_lose_their_cyrillic_twins ... ok
+test picture::tests::encodes_like_clip ... ignored
+test qr::tests::how_long_looking_takes ... ignored
+test picture::tests::splits_like_clip ... ok
+test picture::tests::byte_table_is_gpt2s ... ok
+test lookalikes::tests::whole_lines_in_one_script_are_untouched ... ok
+test lookalikes::tests::words_that_could_be_either_are_left_alone ... ok
+test rec::tests::all_blank_is_empty_with_zero_score ... ok
+test rec::tests::batch_width_never_goes_under_paddles_minimum ... ok
+test rec::tests::collapses_runs_and_keeps_doubled_letters ... ok
+test rec::tests::columns_are_measured_lying_down ... ok
+test rec::tests::score_is_the_mean_of_kept_steps ... ok
+test rec::tests::the_gap_is_the_longest_unread_stretch ... ok
+test tests::a_line_someone_else_read_is_covered ... ok
+test tests::a_line_nobody_read_is_not ... ok
+test tests::an_english_line_stays_the_default_readers ... ok
+test tests::a_stray_bengali_letter_is_not_bangla ... ok
+test tests::bangla_replaces_what_the_default_reader_made_of_it ... ok
+test tests::confident_whole_lines_are_left_alone ... ok
+test tests::hindi_is_kept_as_read ... ok
+test tests::russian_replaces_what_the_default_reader_made_of_it ... ok
+test tests::hindi_replaces_what_the_default_reader_made_of_it ... ok
+test tests::readers_of_scripts_taken_for_each_other_share_a_turn ... ok
+test tests::beside_the_bengali_reader_a_script_it_cannot_read_is_left_alone ... ok
+test tests::russian_keeps_latin_words_latin ... ok
+test tests::the_default_reader_keeps_everything_else ... ok
+test tests::the_other_reader_keeps_what_the_winner_could_not_read ... ok
+test tests::unsure_lines_and_lines_with_holes_get_a_second_read ... ok
+test tests::the_script_of_the_page_decides_a_line_the_scores_get_wrong ... ok
+test tests::without_the_bengali_reader_devanagari_is_believed_as_it_always_was ... ok
+test qr::tests::a_code_in_a_screenshot_is_read_with_its_box ... ok
+test qr::tests::screenshots_without_one_have_none ... ok
+test qr::tests::a_code_is_still_read_at_four_times_the_size ... ok
+
+test result: ok. 38 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+   Doc-tests gyotaku_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests gyotaku_ocr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.39s
+     Running unittests src/main.rs (target/debug/deps/gyotaku-269a3e356f36518c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/gyotaku_app-904a4748658c3a3a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/gyotaku_core-da855b6593097dec)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/gyotaku_ocr-05b8bcb9bd493a72)
+
+running 2 tests
+test picture::tests::encodes_like_clip ... ok
+test qr::tests::how_long_looking_takes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 8.59s
+
+   Doc-tests gyotaku_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests gyotaku_ocr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking gyotaku-core v0.2.0 (PROJECT/crates/core)
+    Checking gyotaku-ocr v0.2.0 (PROJECT/crates/ocr)
+    Checking gyotaku v0.2.0 (PROJECT/crates/cli)
+    Checking gyotaku-app v0.2.0 (PROJECT/crates/app)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 2.13s
+Isolated CLI smoke
+Isolated QA at QA_ROOT
+gyotaku 0.2.0
+index   QA_ROOT/data/lineharbor/index.db
+shots   0 searchable, 0 looked at
+qa/libonnxruntime.so.1.28.0: OK
+QA_ROOT/data/lineharbor/models/PP-OCRv6_det_tiny.onnx: OK
+QA_ROOT/data/lineharbor/models/PP-OCRv6_rec_small.onnx: OK
+Warm pass with asset fetch disabled
+2 lines, models 376ms, decode 25ms, ocr 267ms
+Ticket HARBOR 7284
+Second note is private
+[    1/1]   2 lines 305.6ms  eta 0s  QA_ROOT/approved/event.png
+done, 1 searchable, 1 new in 0s
+done, 1 searchable, 0 new in 0s
+shots   1 searchable, 1 looked at
+QA_ROOT/approved/event.png
+PASS scope, copy, legacy config, link exclusion and idempotent scan
+shots   0 searchable, 0 looked at
+PASS pause, resume, config reload and removal of folder scope
+PASS replacement, addition, ambiguity, removal and unchanged image bytes

@@ -1,0 +1,19 @@
+[Unit]
+Description=gyotaku, reads new screenshots so they can be searched
+Documentation=https://github.com/xevrion/gyotaku
+
+[Service]
+ExecStart=%h/.cargo/bin/gyotaku watch
+Restart=on-failure
+# Slow enough that a laptop that's offline on first run (the models can't
+# download yet) isn't hammered with restarts.
+RestartSec=30
+# gyotaku watch already drops itself to idle priority, this just makes sure
+# systemd agrees, and caps it if a monster image ever sneaks in.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+MemoryHigh=400M
+
+[Install]
+WantedBy=default.target

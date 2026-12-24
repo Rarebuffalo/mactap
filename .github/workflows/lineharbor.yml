@@ -1,0 +1,44 @@
+# LineHarbor public test build, GPL-3.0-or-later
+name: LineHarbor Mac test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  arm64:
+    if: github.repository == 'Rarebuffalo/mactap' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: macos-15
+    timeout-minutes: 100
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare native tools
+        run: |
+          test "$(uname -m)" = arm64
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          if ! xcrun --sdk macosx metal --version || ! xcrun --sdk macosx --find metallib; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          df -h .
+      - name: Build and test extracted app
+        env:
+          LINEHARBOR_TEST_ACCOUNT: 'YES'
+        run: bash lineharbor/build-mac.sh --actions
+      - name: Verify download set
+        working-directory: dist/LineHarbor
+        run: |
+          shasum -a 256 -c SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: LineHarbor-arm64-${{ github.sha }}
+          path: dist/LineHarbor/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

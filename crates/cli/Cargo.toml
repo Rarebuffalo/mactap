@@ -1,0 +1,48 @@
+[package]
+name = "gyotaku"
+description = "Search every screenshot you have ever taken by the text inside it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+build = "../../contrib/windows/resource.rs"
+
+[dependencies]
+gyotaku-core.workspace = true
+gyotaku-ocr.workspace = true
+anyhow.workspace = true
+directories.workspace = true
+clap = { version = "4.6", features = ["derive"] }
+fast_image_resize = { version = "6", features = ["image"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png"] }
+jiff = "1.1"
+notify = "8"
+
+[build-dependencies]
+embed-resource = "3.0"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.14", features = ["xfixes"] }
+
+# The pasteboard, for images that are copied and never saved. TIFF is what
+# most Mac apps put there.
+[target.'cfg(target_os = "macos")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["tiff"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSString"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Power",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
