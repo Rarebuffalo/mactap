@@ -107,7 +107,7 @@ report_deployment() {
     fi
 }
 for exe in gyotaku gyotaku-app "$dylib"; do
-    lipo -verify_arch arm64 "$bin/$exe"
+    lipo "$bin/$exe" -verify_arch arm64
     report_deployment "$bin/$exe"
     codesign --force --sign - "$bin/$exe"
 done
@@ -124,7 +124,7 @@ verify_bundle() {
     test -x "$path/Contents/MacOS/gyotaku-app"
     test -x "$path/Contents/MacOS/gyotaku"
     for file in gyotaku gyotaku-app "$dylib"; do
-        lipo -verify_arch arm64 "$path/Contents/MacOS/$file"
+        lipo "$path/Contents/MacOS/$file" -verify_arch arm64
         cmp "$bin/$file" "$path/Contents/MacOS/$file"
         codesign --verify --strict "$path/Contents/MacOS/$file"
     done
