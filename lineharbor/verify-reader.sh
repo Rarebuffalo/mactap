@@ -61,14 +61,22 @@ grep -F '0 new' "$root/reindex"
 test "$("$tool" match-line HARBOR)" = 'Ticket HARBOR 7284'
 "$tool" search HARBOR | grep -Fx "$root/approved/Nested/event.png"
 reject() {
-    if "$tool" match-line "$1" >"$root/refused" 2>"$root/reason"; then exit 1; fi
-    test ! -s "$root/refused"
-    grep -Fq "$2" "$root/reason"
+    if "$tool" match-line "$1" >"$root/refused" 2>"$root/reason"; then
+        echo "FAIL: unexpectedly accepted query $1" >&2
+        cat "$root/refused" >&2
+        exit 1
+    fi
+    test ! -s "$root/refused" || { echo "FAIL: refused query $1 emitted text" >&2; exit 1; }
+    grep -Fq "$2" "$root/reason" || { echo "FAIL: query $1 expected refusal $2" >&2; cat "$root/reason" >&2; exit 1; }
 }
 reject OCEAN 'no exact result'
 reject CORAL 'no exact result'
 reject 'harbor private' 'choose a more specific line'
 echo 'PASS scope, copy, legacy config, link exclusion and idempotent scan'
+echo 'Check the exact words in the synthetic ambiguous fixture before file watching'
+"$tool" ocr "$here/ambiguous.png" --threads 2 > "$root/ambiguous-ocr"
+cat "$root/ambiguous-ocr"
+grep -Fx 'Ticket HARBOR 7350' "$root/ambiguous-ocr"
 "$tool" watch --threads 2 > "$root/reader.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
@@ -78,7 +86,17 @@ wait_for() {
         if "$@"; then return; fi
         sleep 1
     done
+    echo "FAIL: timed out waiting for $*" >&2
     cat "$root/reader.log"
+    echo "Current synthetic fixture state:"
+    "$tool" stats || true
+    for q in HARBOR OCEAN 7350; do
+        echo "Query: $q"
+        "$tool" search "$q" || true
+        "$tool" match-line "$q" || true
+    done
+    echo "Recognized ambiguous fixture:"
+    "$tool" ocr "$here/ambiguous.png" --threads 2 || true
     exit 1
 }
 line_equals() { [[ "$("$tool" match-line "$1" 2>/dev/null)" = "$2" ]]; }
